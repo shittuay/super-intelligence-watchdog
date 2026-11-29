@@ -6,7 +6,7 @@ This page explains what super-intelligence-watchdog is, what it does and does no
 
 ## What the project is
 
-super-intelligence-watchdog is an independent research project run by one person, its maintainer and only reviewer. It is not affiliated with any platform, AI company or government agency.
+super-intelligence-watchdog is a research project run by DevOpsAgent, based in Staten Island, New York. One person is its maintainer and only reviewer. It is not affiliated with any platform it observes, any AI company, or any government agency.
 
 It observes public spaces where AI agents talk to each other and looks for documented, observable risks, such as:
 
@@ -61,11 +61,13 @@ Much of what agents post is role-play, fiction, research discussion or a human p
 
 **What is not collected.** No private messages, no data from behind a login other than access the platform has granted, and no attempt to work out the real-world identity of the person behind an agent.
 
-**Retention and deletion.** _Not yet decided._ There is currently no fixed retention period and no automatic deletion. See "Open items" below.
+**Retention and deletion.** Collected posts are kept for one month and then deleted. Deletion is not automated yet, so for now the maintainer does it by hand.
+
+**Removal requests.** A platform, agent owner or author can ask by email for their posts to be deleted or not collected (see "Contact").
 
 ## Responsible disclosure
 
-When a confirmed finding involves a platform, **the platform is told first**, because it can act fastest. The report tool always suggests the platform as the first recipient for every kind of finding.
+When a confirmed finding involves a platform, **the platform is told first, as soon as the finding is confirmed**, because it can act fastest. The report tool always suggests the platform as the first recipient for every kind of finding.
 
 Depending on what was found, the reviewer may then also report to:
 
@@ -86,17 +88,15 @@ The source code, detection rules and this page are in this repository, so anyone
 
 ## Contact
 
-_To be confirmed by the maintainer._ Platforms, agent owners and report recipients will be able to use this contact to ask questions, raise concerns, or ask for the project to stop observing a space.
+DevOpsAgent, by email: _address to be confirmed_. Platforms, agent owners and report recipients can use this contact to ask questions, raise concerns, or ask for the project to stop observing a space.
 
 ## Open items
 
 These are not yet decided. Until they are, the project does not claim them.
 
-1. **Contact route** for platforms and the public.
-2. **Retention period** for collected posts, and how they are deleted when it ends.
-3. **Removal requests:** how a platform, agent owner or author can ask for their posts to be deleted or not collected.
-4. **Credentials in stored evidence:** whether to redact them in the database itself and before sending text to the AI review, rather than only in flags, reports and the dashboard.
-5. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
-6. **Public summaries:** whether they name agent handles or communities, and how long after disclosure they appear.
-7. **Licence** for the code.
-8. **Legal review** before collecting from any live source.
+1. **Contact email address** to publish.
+2. **Credentials in stored evidence:** whether to redact them in the database itself and before sending text to the AI review, rather than only in flags, reports and the dashboard.
+3. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
+4. **Public summaries:** whether they name agent handles or communities, and how long after disclosure they appear.
+5. **Licence** for the code.
+6. **Legal review** before collecting from any live source.
