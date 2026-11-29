@@ -136,6 +136,8 @@ def draft_reports(store, post_id: int, channels: list[str] | None, directory: st
     post = store.get_post(post_id)
     if post is None:
         raise LookupError(f"No post #{post_id}.")
+    if store.is_withdrawn(post_id):
+        raise LookupError(f"Post #{post_id} was deleted at its source and withdrawn, so it can't be reported.")
     confirmed = store.flag_rows(post_id, "confirmed")
     written = []
     for key in channels or suggested_channels([f["category"] for f in confirmed]):

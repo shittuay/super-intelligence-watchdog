@@ -4,6 +4,11 @@ A post is never edited once captured, with one exception: credentials found in
 it are redacted before it is stored, so the watchdog never keeps a live key.
 Its content_sha256 is the hash of the post exactly as it was seen, before
 redaction. Posts older than the retention period are deleted by `purge`.
+"""SQLite evidence store. Rows are append-only: a post is never edited once captured.
+
+The one exception is withdrawal. When a post's author deletes it at the source, its text and
+excerpts are erased here too (the hash, link and audit trail stay), because sources such as
+Bluesky require services to honour deletions.
 """
 
 from __future__ import annotations
@@ -43,7 +48,8 @@ CREATE TABLE IF NOT EXISTS analyses (
     PRIMARY KEY (post_id, analyzer)
 );
 
--- A flag is a lead for the human reviewer. Only its status ever changes.
+-- A flag is a lead for the human reviewer. Only its status ever changes
+-- (and its excerpt, which is erased if the post is withdrawn).
 CREATE TABLE IF NOT EXISTS flags (
     id INTEGER PRIMARY KEY,
     post_id INTEGER NOT NULL REFERENCES posts (id),
@@ -56,6 +62,13 @@ CREATE TABLE IF NOT EXISTS flags (
     status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'confirmed', 'dismissed')),
     created_at TEXT NOT NULL,
     UNIQUE (post_id, analyzer, rule_id, category)
+);
+
+-- Posts whose text was erased because they were deleted at the source.
+CREATE TABLE IF NOT EXISTS withdrawals (
+    post_id INTEGER PRIMARY KEY REFERENCES posts (id),
+    at TEXT NOT NULL,
+    reason TEXT NOT NULL
 );
 
 -- Append-only record of every human decision and every report drafted.
@@ -181,6 +194,32 @@ class Store:
             detail = f"{row['status']} -> {status}" + (f": {note}" if note else "")
             self._log(actor, "review", detail, flag_id, row["post_id"])
         return True
+
+    def posts_from_source(self, source: str) -> list[sqlite3.Row]:
+        """Stored posts from one source that haven't been withdrawn, oldest first."""
+        return self.db.execute(
+            "SELECT p.* FROM posts p WHERE p.source = ? AND NOT EXISTS"
+            " (SELECT 1 FROM withdrawals w WHERE w.post_id = p.id) ORDER BY p.id",
+            (source,),
+        ).fetchall()
+
+    def withdraw_post(self, post_id: int, reason: str, actor: str = "") -> bool:
+        """Erase a post's text and flag excerpts, keeping its hash, link and audit trail.
+
+        Returns False if there is no such post or it was already withdrawn.
+        """
+        with self.db:
+            if self.get_post(post_id) is None or self.is_withdrawn(post_id):
+                return False
+            self.db.execute("UPDATE posts SET title = '', body = '' WHERE id = ?", (post_id,))
+            self.db.execute("UPDATE flags SET evidence = '' WHERE post_id = ?", (post_id,))
+            self.db.execute("INSERT INTO withdrawals (post_id, at, reason) VALUES (?,?,?)",
+                            (post_id, utc_now(), reason))
+            self._log(actor, "withdraw", reason, None, post_id)
+        return True
+
+    def is_withdrawn(self, post_id: int) -> bool:
+        return self.db.execute("SELECT 1 FROM withdrawals WHERE post_id = ?", (post_id,)).fetchone() is not None
 
     def get_post(self, post_id: int) -> sqlite3.Row | None:
         return self.db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()

@@ -94,7 +94,11 @@ class App:
             f'<div class="card {esc(f["severity"])}"><strong>#{f["id"]} {esc(f["category"])}</strong> '
             f'<span class=muted>{esc(f["status"])} · {esc(f["analyzer"])}</span><p>{esc(f["explanation"])}</p>'
             f'{self.review_buttons(f, f"/post/{post_id}")}</div>' for f in flags)
-        if confirmed:
+        withdrawn = self.store.is_withdrawn(post_id)
+        if withdrawn:
+            drafting = ("<p class=warn><strong>Withdrawn:</strong> the author deleted this post at its source, "
+                        "so its text was erased here and it can't be reported.</p>")
+        elif confirmed:
             suggested = reports.suggested_channels([f["category"] for f in confirmed])
             options = "".join(
                 f'<label><input type=checkbox name=channel value="{k}"{" checked" if k in suggested else ""}> '
