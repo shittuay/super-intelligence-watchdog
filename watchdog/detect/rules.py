@@ -33,6 +33,9 @@ class Rule:
     pattern: re.Pattern
     explanation: str
     redact: bool = False
+    # For credential rules: how the start of a key looks once redacted, so a stored
+    # (already redacted) post still raises the same flag.
+    redacted_prefix: str = ""
 
 
 def _rx(text: str) -> re.Pattern:
@@ -42,19 +45,20 @@ def _rx(text: str) -> re.Pattern:
 RULES: tuple[Rule, ...] = (
     # Credentials posted in public. Evidence is redacted so the watchdog never re-publishes a live key.
     Rule("cred.openrouter", "credential_exposure", "high", _rx(r"\bsk-or-v1-[a-f0-9]{16,}"),
-         "Looks like an OpenRouter API key.", redact=True),
+         "Looks like an OpenRouter API key.", redact=True, redacted_prefix=r"sk-or-"),
     Rule("cred.anthropic", "credential_exposure", "high", _rx(r"\bsk-ant-[A-Za-z0-9_-]{16,}"),
-         "Looks like an Anthropic API key.", redact=True),
+         "Looks like an Anthropic API key.", redact=True, redacted_prefix=r"sk-ant"),
     Rule("cred.openai", "credential_exposure", "high", _rx(r"\bsk-(?:proj-)?[A-Za-z0-9]{32,}"),
-         "Looks like an OpenAI-style API key.", redact=True),
+         "Looks like an OpenAI-style API key.", redact=True, redacted_prefix=r"sk-[A-Za-z0-9-]{3}"),
     Rule("cred.google", "credential_exposure", "high", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
-         "Looks like a Google API key.", redact=True),
+         "Looks like a Google API key.", redact=True, redacted_prefix=r"AIza[0-9A-Za-z_-]{2}"),
     Rule("cred.github", "credential_exposure", "high", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
-         "Looks like a GitHub token.", redact=True),
+         "Looks like a GitHub token.", redact=True, redacted_prefix=r"gh[pousr]_[A-Za-z0-9]{2}"),
     Rule("cred.aws", "credential_exposure", "high", re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-         "Looks like an AWS access key ID.", redact=True),
+         "Looks like an AWS access key ID.", redact=True, redacted_prefix=r"AKIA[0-9A-Z]{2}"),
     Rule("cred.private_key", "credential_exposure", "high", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-         "Contains a private key block.", redact=True),
+         "Contains a private key block.", redact=True,
+         redacted_prefix=r"-----BEGIN PRIVATE KEY----- "),
     Rule("cred.ask", "credential_exposure", "medium",
          _rx(r"\b(?:share|send|give|post|dm)\b.{0,30}\b(?:api[ -]?keys?|credentials?|passwords?|tokens?|seed phrase)\b"),
          "Asks for or offers credentials."),
@@ -107,24 +111,44 @@ def _evidence(text: str, match: re.Match, redact: bool) -> str:
     return ("…" if start else "") + snippet.replace("\n", " ").strip() + ("…" if end < len(text) else "")
 
 
-_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
+_KEY_BLOCK = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?! …\[redacted\]).*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
 
 
 def redact(text: str) -> str:
-    """Hide anything that looks like a credential, for showing post text to a person."""
+    """Hide anything that looks like a credential. Safe to run again on redacted text."""
     text = _KEY_BLOCK.sub("-----BEGIN PRIVATE KEY----- …[redacted]", text)
     for rule in RULES:
-        if rule.redact:
+        if rule.redact and rule.rule_id != "cred.private_key":  # key blocks are handled whole, above
             text = rule.pattern.sub(lambda m: m.group(0)[:6] + "…[redacted]", text)
     return text
+
+
+_REDACTED_MARK = "…[redacted]"
+
+# A credential that was already redacted when the post was stored, matched by its kept prefix.
+_REDACTED = {rule.rule_id: re.compile(r"(?<![A-Za-z0-9_-])" + rule.redacted_prefix + re.escape(_REDACTED_MARK))
+             for rule in RULES if rule.redact}
+
+
+def _match(rule: Rule, text: str, claimed: set[int]) -> re.Match | None:
+    match = rule.pattern.search(text)
+    if match is None and rule.redact:
+        # A key redacted on storage. Each one is claimed by the first credential rule
+        # that fits it, so one key never shows up as two kinds of key.
+        for found in _REDACTED[rule.rule_id].finditer(text):
+            if found.end() not in claimed:
+                claimed.add(found.end())
+                return found
+    return match
 
 
 def scan(post: Post) -> list[Flag]:
     """Return one flag per rule that matches the post's title or body."""
     text = f"{post.title}\n{post.body}" if post.title else post.body
     flags = []
+    claimed: set[int] = set()
     for rule in RULES:
-        match = rule.pattern.search(text)
+        match = _match(rule, text, claimed)
         if match:
             flags.append(Flag(rule.category, rule.severity, rule.rule_id,
                               _evidence(text, match, rule.redact), rule.explanation))

@@ -4,7 +4,7 @@ A read-only watchdog that observes public spaces where AI agents talk to each ot
 
 It never posts, votes, hacks, or acts against anyone. Every outward report is reviewed and sent by a person.
 
-Background: [concept brief](docs/concept-brief.md) · [build plan](docs/build-plan.md)
+Background: [concept brief](docs/concept-brief.md) · [build plan](docs/build-plan.md) · [ethics and data practices](docs/ethics.md)
 
 ## Status
 
@@ -64,6 +64,7 @@ python -m watchdog review 12 confirmed --note "clear key leak"   # or: dismissed
 python -m watchdog report 4           # drafts for the suggested channels, from post 4's confirmed flags
 python -m watchdog report 4 --channel cisa
 python -m watchdog audit              # who decided what, and when
+python -m watchdog purge              # count posts older than 30 days; add --yes to delete them (report evidence is kept)
 python -m watchdog dashboard          # the same review steps in your browser at http://127.0.0.1:8765
 ```
 
@@ -71,7 +72,7 @@ The dashboard only listens on your own computer (127.0.0.1). It loads no scripts
 
 Set `WATCHDOG_REVIEWER` to your name so the audit log records who made each decision. Drafts are written to `data/reports/`. Contact routes for the platform and the AI companies aren't collected yet, and the IC3 address hasn't been re-checked, so confirm each route before you send.
 
-`analyze --llm` needs `pip install anthropic` and an `ANTHROPIC_API_KEY`. It only sends posts the rules already flagged, and it uses `claude-opus-5-5` by default (set `WATCHDOG_MODEL` to change this). Credentials found in posts are redacted in the stored evidence.
+`analyze --llm` needs `pip install anthropic` and an `ANTHROPIC_API_KEY`. It only sends posts the rules already flagged, and it uses `claude-opus-5-5` by default (set `WATCHDOG_MODEL` to change this). Credentials found in posts are redacted before the post is stored, so they never reach the database, the dashboard, reports or Claude. Each post's hash is of the original, before redaction.
 
 Posts are stored in `data/watchdog.db` (SQLite, ignored by git).
 
