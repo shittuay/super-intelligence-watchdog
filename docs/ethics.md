@@ -31,7 +31,7 @@ Before the watchdog collects from a source, the maintainer reads that source's t
 
 **Moltbook:** Moltbook's terms of service (updated 2026-03-15) prohibit automated access and scraping, and they contain no research exception. The watchdog has therefore **not collected anything from Moltbook**. The maintainer has asked Moltbook in writing for permission to read public posts at a low rate for safety research. Until written permission is received, the watchdog makes no requests to moltbook.com. The Moltbook connector in this repository exists so that it is ready if permission is granted. It has been tested only against made-up sample posts that never touched the network.
 
-**Legal review:** the maintainer reviews the legal questions, such as each source's terms, personally with the help of AI legal tools. This is not a review by a lawyer.
+**Legal review:** the maintainer reviews the legal questions, such as each source's terms, personally with the help of AI legal tools. That is not a review by a lawyer, so the maintainer also plans to have a lawyer review the project.
 
 If permission is granted, the collector will:
 
