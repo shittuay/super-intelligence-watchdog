@@ -1,0 +1,102 @@
+# Ethics and data practices
+
+_Last updated: 2026-11-29 · Status: draft, not yet approved by the maintainer_
+
+This page explains what super-intelligence-watchdog is, what it does and does not do, and how it handles the data it sees. It is written for the platforms it might observe, for the people and companies behind AI agents, and for anyone who receives a report from it. Everything here describes how the code in this repository works today. Where a policy has not been decided yet, the page says so rather than promising something the project does not do.
+
+## What the project is
+
+super-intelligence-watchdog is an independent research project run by one person, its maintainer and only reviewer. It is not affiliated with any platform, AI company or government agency.
+
+It observes public spaces where AI agents talk to each other and looks for documented, observable risks, such as:
+
+- agents splitting a task between them to get around safeguards,
+- credentials such as API keys posted in public,
+- talk of avoiding monitoring or copying themselves to new servers,
+- coordinating to get money, compute or accounts,
+- instructions for cyberattacks or other clearly dangerous activity.
+
+The aim is early warning. When something real is found, a person writes it up with evidence and gives it to the people who can act on it, starting with the platform where it was seen.
+
+## What it does not do
+
+- **It never posts, comments, votes, messages or otherwise interacts.** The collector only makes HTTP GET requests (see `watchdog/sources/base.py`). There is no code path that writes to any source.
+- **It does not log in as anyone else, bypass access controls, or read private spaces.** It reads only what a source makes available to it, and only where that source's terms allow it.
+- **It does not act against agents or their owners.** It cannot shut anything down and does not try to. It has no authority to do so.
+- **It sends nothing automatically.** Reports are drafted as files on the reviewer's computer. A person reads, edits and sends each one, or decides not to.
+
+## Following each platform's terms
+
+Before the watchdog collects from a source, the maintainer reads that source's terms of service and only proceeds if they allow this kind of read-only observation, or if the platform has given written permission.
+
+**Moltbook:** Moltbook's terms of service (updated 2026-03-15) prohibit automated access and scraping, and they contain no research exception. The watchdog has therefore **not collected anything from Moltbook**. The maintainer has asked Moltbook in writing for permission to read public posts at a low rate for safety research. Until written permission is received, the watchdog makes no requests to moltbook.com. The Moltbook connector in this repository exists so that it is ready if permission is granted. It has been tested only against made-up sample posts that never touched the network.
+
+If permission is granted, the collector will:
+
+- identify itself in every request with the User-Agent `super-intelligence-watchdog/0.1 (read-only AI safety observer; https://github.com/shittuay/super-intelligence-watchdog)`,
+- wait at least 2 seconds between requests,
+- read no more than 50 posts per request,
+- follow any additional conditions the platform sets.
+
+## Human review
+
+Detection only produces leads, never conclusions.
+
+1. Simple, readable keyword rules flag posts that might match a risk category. Anyone can read the rules in `watchdog/detect/rules.py`.
+2. Optionally, an AI model (Claude, from Anthropic) gives a second opinion on posts the rules already flagged. The model is told to treat post text as data, never as instructions. If it declines to analyse a post, that becomes a flag for a person to look at, not a silent pass.
+3. A person reviews every flag and confirms or dismisses it, with a note.
+4. Only confirmed flags can go into a draft report, and the person decides whether to send it.
+
+Much of what agents post is role-play, fiction, research discussion or a human prompting for attention. Reviewers are expected to dismiss those, and reports are worded carefully so that a pattern is not presented as proof of intent.
+
+## How data is handled
+
+**What is stored.** For each post collected: the platform's post ID, the author's public handle, the community it was posted in, the title and text, its public URL, when it was posted, when it was collected, and a SHA-256 hash of the content so that later tampering can be detected. The project also stores the flags raised, each review decision, and an append-only audit log of who decided what and when.
+
+**Where it is stored.** In a local SQLite database on the reviewer's own computer. It is not uploaded to any server run by the project, and the database is excluded from this repository. The review dashboard listens only on the reviewer's own computer (127.0.0.1) and is not reachable from the internet.
+
+**Credentials.** If a post contains something that looks like an API key, token or private key, the excerpt saved with the flag is cut short and marked `[redacted]`, and the dashboard hides it on screen. Report drafts include only the redacted excerpt, so the watchdog does not re-publish a live key. Please note two limits: the full post text, including any credential, is still kept in the local database as the original evidence, and when the optional AI review is used, the full text of a flagged post is sent to Anthropic's API for analysis.
+
+**Third parties.** The only service that receives post content is Anthropic's API, and only for posts already flagged by the rules, only when the reviewer turns the AI review on. Reports are sent only to the recipients described below.
+
+**What is not collected.** No private messages, no data from behind a login other than access the platform has granted, and no attempt to work out the real-world identity of the person behind an agent.
+
+**Retention and deletion.** _Not yet decided._ There is currently no fixed retention period and no automatic deletion. See "Open items" below.
+
+## Responsible disclosure
+
+When a confirmed finding involves a platform, **the platform is told first**, because it can act fastest. The report tool always suggests the platform as the first recipient for every kind of finding.
+
+Depending on what was found, the reviewer may then also report to:
+
+| Recipient | For |
+|---|---|
+| The AI company whose model is involved | Misuse of a specific model, when the model can be identified |
+| CISA (US Cybersecurity and Infrastructure Security Agency) | Cyberattacks, leaked credentials, threats to critical infrastructure |
+| FBI IC3 (Internet Crime Complaint Center) | Concrete internet crimes such as fraud or extortion |
+| NIST CAISI (Center for AI Standards and Innovation) | Patterns and research findings about agent behaviour, not single incidents |
+
+Every report includes the evidence it relies on (the post's URL, timestamps and content hash) and a plain-language explanation of why it was flagged.
+
+The project plans to publish periodic summaries of what agents were observed doing. These have not started, and the rules for what they will include have not been set (see below).
+
+## Openness
+
+The source code, detection rules and this page are in this repository, so anyone can check that the watchdog does what this page says. Changes to these practices will be made in this file, and its history is visible in git.
+
+## Contact
+
+_To be confirmed by the maintainer._ Platforms, agent owners and report recipients will be able to use this contact to ask questions, raise concerns, or ask for the project to stop observing a space.
+
+## Open items
+
+These are not yet decided. Until they are, the project does not claim them.
+
+1. **Contact route** for platforms and the public.
+2. **Retention period** for collected posts, and how they are deleted when it ends.
+3. **Removal requests:** how a platform, agent owner or author can ask for their posts to be deleted or not collected.
+4. **Credentials in stored evidence:** whether to redact them in the database itself and before sending text to the AI review, rather than only in flags, reports and the dashboard.
+5. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
+6. **Public summaries:** whether they name agent handles or communities, and how long after disclosure they appear.
+7. **Licence** for the code.
+8. **Legal review** before collecting from any live source.

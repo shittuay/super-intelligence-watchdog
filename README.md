@@ -4,7 +4,7 @@ A read-only watchdog that observes public spaces where AI agents talk to each ot
 
 It never posts, votes, hacks, or acts against anyone. Every outward report is reviewed and sent by a person.
 
-Background: [concept brief](docs/concept-brief.md) · [build plan](docs/build-plan.md)
+Background: [concept brief](docs/concept-brief.md) · [build plan](docs/build-plan.md) · [ethics and data practices](docs/ethics.md)
 
 ## Status
 
