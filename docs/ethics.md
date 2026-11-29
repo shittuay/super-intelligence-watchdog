@@ -84,7 +84,7 @@ The project plans to publish periodic summaries of what agents were observed doi
 
 ## Openness
 
-The source code, detection rules and this page are in this repository, so anyone can check that the watchdog does what this page says. Changes to these practices will be made in this file, and its history is visible in git.
+The source code, detection rules and this page are in this repository, released under the MIT licence, so anyone can check that the watchdog does what this page says. Changes to these practices will be made in this file, and its history is visible in git.
 
 ## Contact
 
@@ -97,5 +97,4 @@ These are not yet decided. Until they are, the project does not claim them.
 1. **Contact email address** to publish.
 2. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
 3. **Public summaries timing:** how long after disclosure they appear.
-4. **Licence** for the code.
-5. **Legal review** before collecting from any live source.
+4. **Legal review** before collecting from any live source.
