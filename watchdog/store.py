@@ -1,4 +1,10 @@
-"""SQLite evidence store. Rows are append-only: a post is never edited once captured."""
+"""SQLite evidence store.
+
+A post is never edited once captured, with one exception: credentials found in
+it are redacted before it is stored, so the watchdog never keeps a live key.
+Its content_sha256 is the hash of the post exactly as it was seen, before
+redaction. Posts older than the retention period are deleted by `purge`.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,10 @@ import os
 import sqlite3
 from typing import Iterable
 
-from watchdog.detect.rules import Flag
+import dataclasses
+from datetime import datetime, timedelta, timezone
+
+from watchdog.detect.rules import Flag, redact
 from watchdog.models import Post, utc_now
 
 SCHEMA = """
@@ -72,17 +81,28 @@ class Store:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        self._redact_existing()
+
+    def _redact_existing(self) -> None:
+        """Redact credentials in posts stored before redaction-on-store existed."""
+        with self.db:
+            for row in self.db.execute("SELECT id, title, body FROM posts").fetchall():
+                title, body = redact(row["title"]), redact(row["body"])
+                if (title, body) != (row["title"], row["body"]):
+                    self.db.execute("UPDATE posts SET title = ?, body = ? WHERE id = ?", (title, body, row["id"]))
 
     def add_posts(self, posts: Iterable[Post]) -> int:
         """Store posts not seen before. Returns how many were new."""
         added = 0
         with self.db:
             for post in posts:
+                digest = post.content_sha256  # of the original, before redaction
+                post = dataclasses.replace(post, title=redact(post.title), body=redact(post.body))
                 cursor = self.db.execute(
                     "INSERT OR IGNORE INTO posts (source, external_id, author, community, title, body,"
                     " url, created_at, fetched_at, content_sha256) VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (post.source, post.external_id, post.author, post.community, post.title,
-                     post.body, post.url, post.created_at, post.fetched_at, post.content_sha256),
+                     post.body, post.url, post.created_at, post.fetched_at, digest),
                 )
                 added += cursor.rowcount
         return added
@@ -179,6 +199,22 @@ class Store:
     def _log(self, actor, action, detail, flag_id, post_id) -> None:
         self.db.execute("INSERT INTO audit_log (at, actor, action, flag_id, post_id, detail) VALUES (?,?,?,?,?,?)",
                         (utc_now(), actor or "unknown", action, flag_id, post_id, detail))
+
+    def expired_posts(self, days: int, now: datetime | None = None) -> list[int]:
+        """Ids of posts collected more than `days` days ago."""
+        cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat(timespec="seconds")
+        return [row[0] for row in self.db.execute("SELECT id FROM posts WHERE fetched_at < ? ORDER BY id", (cutoff,))]
+
+    def purge(self, days: int, actor: str, now: datetime | None = None) -> int:
+        """Delete posts older than the retention period, with their flags. The audit log keeps a record."""
+        ids = self.expired_posts(days, now)
+        with self.db:
+            for post_id in ids:
+                self.db.execute("DELETE FROM flags WHERE post_id = ?", (post_id,))
+                self.db.execute("DELETE FROM analyses WHERE post_id = ?", (post_id,))
+                self.db.execute("DELETE FROM posts WHERE id = ?", (post_id,))
+                self._log(actor, "purged", f"deleted after the {days}-day retention period", None, post_id)
+        return len(ids)
 
     def audit(self, limit: int = 50) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()

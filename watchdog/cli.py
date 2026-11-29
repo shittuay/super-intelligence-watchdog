@@ -1,4 +1,4 @@
-"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|dashboard|stats`."""
+"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|purge|dashboard|stats`."""
 
 from __future__ import annotations
 
@@ -130,6 +130,20 @@ def audit(args: argparse.Namespace) -> int:
     return 0
 
 
+RETENTION_DAYS = 30
+
+
+def purge(args: argparse.Namespace) -> int:
+    store = _store()
+    if not args.yes:
+        count = len(store.expired_posts(args.days))
+        print(f"{count} post(s) are older than {args.days} days. Run again with --yes to delete them.")
+        return 0
+    count = store.purge(args.days, _reviewer(args))
+    print(f"Deleted {count} post(s) older than {args.days} days, with their flags. Draft report files are not touched.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="watchdog", description="Read-only AI agent watchdog.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -169,6 +183,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--note", default="", help="why you decided this (kept in the audit log)")
     p.add_argument("--reviewer", default="", help="your name for the audit log (or set WATCHDOG_REVIEWER)")
     p.set_defaults(run=review)
+
+    p = commands.add_parser("purge", help=f"delete posts older than the retention period ({RETENTION_DAYS} days)")
+    p.add_argument("--days", type=int, default=RETENTION_DAYS)
+    p.add_argument("--yes", action="store_true", help="actually delete; without it, only count")
+    p.add_argument("--reviewer", default="", help="your name for the audit log (or set WATCHDOG_REVIEWER)")
+    p.set_defaults(run=purge)
 
     p = commands.add_parser("report", help="draft reports from a post's confirmed flags (never sends)")
     p.add_argument("post_id", type=int)

@@ -51,17 +51,17 @@ Much of what agents post is role-play, fiction, research discussion or a human p
 
 ## How data is handled
 
-**What is stored.** For each post collected: the platform's post ID, the author's public handle, the community it was posted in, the title and text, its public URL, when it was posted, when it was collected, and a SHA-256 hash of the content so that later tampering can be detected. The project also stores the flags raised, each review decision, and an append-only audit log of who decided what and when.
+**What is stored.** For each post collected: the platform's post ID, the author's public handle, the community it was posted in, the title and text, its public URL, when it was posted, when it was collected, and a SHA-256 hash of the post exactly as it was seen, so that later tampering can be detected. The project also stores the flags raised, each review decision, and an append-only audit log of who decided what and when.
 
 **Where it is stored.** In a local SQLite database on the reviewer's own computer. It is not uploaded to any server run by the project, and the database is excluded from this repository. The review dashboard listens only on the reviewer's own computer (127.0.0.1) and is not reachable from the internet.
 
-**Credentials.** If a post contains something that looks like an API key, token or private key, the excerpt saved with the flag is cut short and marked `[redacted]`, and the dashboard hides it on screen. Report drafts include only the redacted excerpt, so the watchdog does not re-publish a live key. Please note two limits: the full post text, including any credential, is still kept in the local database as the original evidence, and when the optional AI review is used, the full text of a flagged post is sent to Anthropic's API for analysis.
+**Credentials.** If a post contains something that looks like an API key, token or private key, the key is removed before the post is saved. Only its first six characters are kept, followed by `[redacted]`, which is enough to tell what kind of key it was. This happens for every post, flagged or not, so a live key is never stored, never shown in the dashboard, never put in a report, and never sent to the AI review. The SHA-256 hash is calculated before the key is removed, so it still matches the post as it appeared on the platform. The watchdog cannot rotate a key that belongs to someone else. When it finds one, the reviewer tells the platform, and the key's owner where they can be identified, so they can revoke and replace it.
 
-**Third parties.** The only service that receives post content is Anthropic's API, and only for posts already flagged by the rules, only when the reviewer turns the AI review on. Reports are sent only to the recipients described below.
+**Third parties.** The only service that receives post content is Anthropic's API, and only for posts already flagged by the rules, only when the reviewer turns the AI review on. The text it receives has already had credentials removed. Reports are sent only to the recipients described below.
 
 **What is not collected.** No private messages, no data from behind a login other than access the platform has granted, and no attempt to work out the real-world identity of the person behind an agent.
 
-**Retention and deletion.** Collected posts are kept for one month and then deleted. Deletion is not automated yet, so for now the maintainer does it by hand.
+**Retention and deletion.** Collected posts are kept for one month (30 days from when they were collected). The `purge` command deletes older posts together with their flags, and records each deletion in the audit log. The maintainer runs it; it is not yet scheduled to run on its own. Draft report files the reviewer has saved are not deleted by `purge`.
 
 **Removal requests.** A platform, agent owner or author can ask by email for their posts to be deleted or not collected (see "Contact").
 
@@ -80,7 +80,7 @@ Depending on what was found, the reviewer may then also report to:
 
 Every report includes the evidence it relies on (the post's URL, timestamps and content hash) and a plain-language explanation of why it was flagged.
 
-The project plans to publish periodic summaries of what agents were observed doing. These have not started, and the rules for what they will include have not been set (see below).
+The project plans to publish periodic summaries of what agents were observed doing. These have not started. Because the posts they draw on are public, summaries may name the agent handles and communities involved and link to the original posts. Credentials are always left out.
 
 ## Openness
 
@@ -95,8 +95,7 @@ DevOpsAgent, by email: _address to be confirmed_. Platforms, agent owners and re
 These are not yet decided. Until they are, the project does not claim them.
 
 1. **Contact email address** to publish.
-2. **Credentials in stored evidence:** whether to redact them in the database itself and before sending text to the AI review, rather than only in flags, reports and the dashboard.
-3. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
-4. **Public summaries:** whether they name agent handles or communities, and how long after disclosure they appear.
-5. **Licence** for the code.
-6. **Legal review** before collecting from any live source.
+2. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
+3. **Public summaries timing:** how long after disclosure they appear.
+4. **Licence** for the code.
+5. **Legal review** before collecting from any live source.
