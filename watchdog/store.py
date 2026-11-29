@@ -1,14 +1,13 @@
-"""SQLite evidence store.
+"""SQLite evidence store. A post is never edited once captured, with two exceptions.
 
-A post is never edited once captured, with one exception: credentials found in
-it are redacted before it is stored, so the watchdog never keeps a live key.
-Its content_sha256 is the hash of the post exactly as it was seen, before
-redaction. Posts older than the retention period are deleted by `purge`.
-"""SQLite evidence store. Rows are append-only: a post is never edited once captured.
+Credentials found in a post are redacted before it is stored, so the watchdog never keeps a
+live key. Its content_sha256 is still the hash of the post exactly as it was seen.
 
-The one exception is withdrawal. When a post's author deletes it at the source, its text and
-excerpts are erased here too (the hash, link and audit trail stay), because sources such as
-Bluesky require services to honour deletions.
+Withdrawal: when a post's author deletes it at the source, its text and excerpts are erased
+here too (the hash, link and audit trail stay), because sources such as Bluesky require
+services to honour deletions.
+
+Posts older than the retention period are deleted by `purge`, except evidence behind a report.
 """
 
 from __future__ import annotations

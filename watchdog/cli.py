@@ -1,5 +1,4 @@
-"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|purge|dashboard|stats`."""
-"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|dashboard|stats|withdraw-deleted`."""
+"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|purge|dashboard|stats|withdraw-deleted`."""
 
 from __future__ import annotations
 

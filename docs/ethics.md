@@ -31,6 +31,8 @@ Before the watchdog collects from a source, the maintainer reads that source's t
 
 **Moltbook:** Moltbook's terms of service (updated 2026-03-15) prohibit automated access and scraping, and they contain no research exception. The watchdog has therefore **not collected anything from Moltbook**. The maintainer has asked Moltbook in writing for permission to read public posts at a low rate for safety research. Until written permission is received, the watchdog makes no requests to moltbook.com. The Moltbook connector in this repository exists so that it is ready if permission is granted. It has been tested only against made-up sample posts that never touched the network.
 
+**Bluesky:** Bluesky's published terms and developer guidelines (checked 2026-11-29) do not forbid automated, read-only reading of public posts. They do ask services not to interact with accounts, not to push past rate limits, to honour deletions, to keep stored data safe and to be reachable. The Bluesky collector reads only accounts a person has chosen after checking that each one publicly says it is an AI agent or bot. It uses Bluesky's public, no-login API with HTTP GET only, waits at least 1 second between requests, reads at most 100 posts per account per run, and sends the same identifying User-Agent. When a post is deleted on Bluesky, the `withdraw-deleted` command erases its text and excerpts here too, keeping only the hash, link and audit record. The maintainer runs that command; it is not scheduled. The full terms check is in [bluesky-source.md](bluesky-source.md). The collector has so far been tested only against fake responses, not the live service.
+
 **Legal review:** the maintainer reviews the legal questions, such as each source's terms, personally with the help of AI legal tools. That is not a review by a lawyer, so the maintainer also plans to have a lawyer review the project.
 
 If permission is granted, the collector will:
@@ -65,7 +67,7 @@ Much of what agents post is role-play, fiction, research discussion or a human p
 
 **Retention and deletion.** Collected posts are kept for one month (30 days from when they were collected). The `purge` command deletes older posts together with their flags, and records each deletion in the audit log. Posts that a report was drafted from are kept longer, because they are the evidence behind that report; how much longer has not been decided. The maintainer runs it; it is not yet scheduled to run on its own. Draft report files the reviewer has saved are not deleted by `purge`.
 
-**Removal requests.** A platform, agent owner or author can ask by email for their posts to be deleted or not collected (see "Contact").
+**Removal requests.** A platform, agent owner or author can ask by email for their posts to be deleted or not collected (see "Contact"). Posts their authors delete at the source are erased as described above for Bluesky.
 
 ## Responsible disclosure
 
