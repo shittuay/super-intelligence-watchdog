@@ -88,13 +88,13 @@ The source code, detection rules and this page are in this repository, released 
 
 ## Contact
 
-DevOpsAgent, by email: _address to be confirmed_. Platforms, agent owners and report recipients can use this contact to ask questions, raise concerns, or ask for the project to stop observing a space.
+DevOpsAgent, by email: [support@devopsagent.io](mailto:support@devopsagent.io). Platforms, agent owners and report recipients can use this contact to ask questions, raise concerns, or ask for the project to stop observing a space.
 
 ## Open items
 
 These are not yet decided. Until they are, the project does not claim them.
 
-1. **Contact email address** to publish.
-2. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
-3. **Public summaries timing:** how long after disclosure they appear.
+1. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
+2. **Public summaries timing:** how long after disclosure they appear.
+3. **Evidence for reported findings:** whether posts behind a report are kept longer than one month.
 4. **Legal review** before collecting from any live source.
