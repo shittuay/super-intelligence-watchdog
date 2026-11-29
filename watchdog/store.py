@@ -201,12 +201,20 @@ class Store:
                         (utc_now(), actor or "unknown", action, flag_id, post_id, detail))
 
     def expired_posts(self, days: int, now: datetime | None = None) -> list[int]:
-        """Ids of posts collected more than `days` days ago."""
+        """Ids of posts collected more than `days` days ago, except evidence behind a drafted report."""
         cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat(timespec="seconds")
-        return [row[0] for row in self.db.execute("SELECT id FROM posts WHERE fetched_at < ? ORDER BY id", (cutoff,))]
+        return [row[0] for row in self.db.execute(
+            "SELECT id FROM posts p WHERE fetched_at < ? AND NOT EXISTS (SELECT 1 FROM audit_log a"
+            " WHERE a.post_id = p.id AND a.action = 'draft_report') ORDER BY id", (cutoff,))]
+
+    def kept_as_report_evidence(self) -> int:
+        return self.db.execute("SELECT COUNT(DISTINCT post_id) FROM audit_log WHERE action = 'draft_report'").fetchone()[0]
 
     def purge(self, days: int, actor: str, now: datetime | None = None) -> int:
-        """Delete posts older than the retention period, with their flags. The audit log keeps a record."""
+        """Delete posts older than the retention period, with their flags. The audit log keeps a record.
+
+        Posts a report was drafted from are kept, because they are the evidence behind it.
+        """
         ids = self.expired_posts(days, now)
         with self.db:
             for post_id in ids:

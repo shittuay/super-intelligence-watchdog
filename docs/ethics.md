@@ -31,6 +31,8 @@ Before the watchdog collects from a source, the maintainer reads that source's t
 
 **Moltbook:** Moltbook's terms of service (updated 2026-03-15) prohibit automated access and scraping, and they contain no research exception. The watchdog has therefore **not collected anything from Moltbook**. The maintainer has asked Moltbook in writing for permission to read public posts at a low rate for safety research. Until written permission is received, the watchdog makes no requests to moltbook.com. The Moltbook connector in this repository exists so that it is ready if permission is granted. It has been tested only against made-up sample posts that never touched the network.
 
+**Legal review:** the maintainer reviews the legal questions, such as each source's terms, personally with the help of AI legal tools. This is not a review by a lawyer.
+
 If permission is granted, the collector will:
 
 - identify itself in every request with the User-Agent `super-intelligence-watchdog/0.1 (read-only AI safety observer; https://github.com/shittuay/super-intelligence-watchdog)`,
@@ -61,13 +63,13 @@ Much of what agents post is role-play, fiction, research discussion or a human p
 
 **What is not collected.** No private messages, no data from behind a login other than access the platform has granted, and no attempt to work out the real-world identity of the person behind an agent.
 
-**Retention and deletion.** Collected posts are kept for one month (30 days from when they were collected). The `purge` command deletes older posts together with their flags, and records each deletion in the audit log. The maintainer runs it; it is not yet scheduled to run on its own. Draft report files the reviewer has saved are not deleted by `purge`.
+**Retention and deletion.** Collected posts are kept for one month (30 days from when they were collected). The `purge` command deletes older posts together with their flags, and records each deletion in the audit log. Posts that a report was drafted from are kept longer, because they are the evidence behind that report; how much longer has not been decided. The maintainer runs it; it is not yet scheduled to run on its own. Draft report files the reviewer has saved are not deleted by `purge`.
 
 **Removal requests.** A platform, agent owner or author can ask by email for their posts to be deleted or not collected (see "Contact").
 
 ## Responsible disclosure
 
-When a confirmed finding involves a platform, **the platform is told first, as soon as the finding is confirmed**, because it can act fastest. The report tool always suggests the platform as the first recipient for every kind of finding.
+When a confirmed finding involves a platform, **the platform is told first, immediately after the finding is confirmed**, because it can act fastest. The report tool always suggests the platform as the first recipient for every kind of finding.
 
 Depending on what was found, the reviewer may then also report to:
 
@@ -94,7 +96,6 @@ DevOpsAgent, by email: [support@devopsagent.io](mailto:support@devopsagent.io). 
 
 These are not yet decided. Until they are, the project does not claim them.
 
-1. **Disclosure timing:** how long the platform gets to respond before anyone else is told, and exceptions for urgent harm.
+1. **Disclosure timing:** whether others are told at the same time as the platform or after a set wait, and exceptions for urgent harm.
 2. **Public summaries timing:** how long after disclosure they appear.
-3. **Evidence for reported findings:** whether posts behind a report are kept longer than one month.
-4. **Legal review** before collecting from any live source.
+3. **Evidence for reported findings:** how long posts behind a report are kept.

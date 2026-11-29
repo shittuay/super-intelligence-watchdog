@@ -141,6 +141,7 @@ def purge(args: argparse.Namespace) -> int:
         return 0
     count = store.purge(args.days, _reviewer(args))
     print(f"Deleted {count} post(s) older than {args.days} days, with their flags. Draft report files are not touched.")
+    print(f"Kept {store.kept_as_report_evidence()} post(s) that reports were drafted from, as evidence.")
     return 0
 
 

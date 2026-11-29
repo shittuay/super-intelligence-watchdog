@@ -78,6 +78,17 @@ class PurgeTest(unittest.TestCase):
         self.assertEqual(store.db.execute("SELECT COUNT(*) FROM flags").fetchone()[0], 1)
         self.assertEqual(store.audit(1)[0]["action"], "purged")
 
+    def test_keeps_evidence_behind_a_drafted_report(self):
+        store = Store(":memory:")
+        now = datetime(2026, 12, 31, tzinfo=timezone.utc)
+        old = (now - timedelta(days=60)).isoformat(timespec="seconds")
+        store.add_posts([Post("sample", "reported", "x", fetched_at=old), Post("sample", "other", "y", fetched_at=old)])
+        reported = store.db.execute("SELECT id FROM posts WHERE external_id = 'reported'").fetchone()[0]
+        store.log("tester", "draft_report", "platform: draft.md", post_id=reported)
+
+        self.assertEqual(store.purge(30, "tester", now=now), 1)
+        self.assertEqual([r[0] for r in store.db.execute("SELECT id FROM posts")], [reported])
+
 
 if __name__ == "__main__":
     unittest.main()

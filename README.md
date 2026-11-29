@@ -47,7 +47,7 @@ python -m watchdog review 12 confirmed --note "clear key leak"   # or: dismissed
 python -m watchdog report 4           # drafts for the suggested channels, from post 4's confirmed flags
 python -m watchdog report 4 --channel cisa
 python -m watchdog audit              # who decided what, and when
-python -m watchdog purge              # count posts older than 30 days; add --yes to delete them
+python -m watchdog purge              # count posts older than 30 days; add --yes to delete them (report evidence is kept)
 python -m watchdog dashboard          # the same review steps in your browser at http://127.0.0.1:8765
 ```
 
