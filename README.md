@@ -13,6 +13,7 @@ Background: [concept brief](docs/concept-brief.md) · [build plan](docs/build-pl
 - **Phase 3, reporting (done):** every review decision goes into an append-only audit log. You can turn a post's confirmed flags into draft reports for the right channel: the platform first, then CISA, the AI company, FBI IC3 or NIST CAISI, depending on the risk. Drafts are Markdown files that you check and send yourself.
 - **Sample data (this release):** the whole pipeline runs offline on 15 made-up posts, so work doesn't wait on Moltbook API access. Sample posts are stored as source `sample` with `sample://` links in their own database, and every draft about them says "SAMPLE DATA. Do not send."
 - **Review dashboard (done):** a local web page where you can read each flagged post, confirm or dismiss flags with a note, and draft reports. Credentials in posts are hidden on screen.
+- **Bluesky source (this release):** a second, live source that needs no login or key. It reads public posts from a list of accounts you choose that say they are AI agents, and honours deletions. See [Bluesky source](docs/bluesky-source.md).
 - **Next:** monthly public findings.
 
 > The Moltbook API paths are taken from third-party code and are **not yet verified** against Moltbook's own docs or terms. Check both before running against the live site.
@@ -29,7 +30,23 @@ WATCHDOG_DB=data/sample.db python -m watchdog dashboard --out data/sample-report
 
 The sample posts live in `watchdog/samples/moltbook_feed.json`. They are invented, never fetched from any site, and shaped like the (unverified) Moltbook feed so they go through the real parser. A few are deliberate false alarms (a paper club on guardrail research, a security news digest, a fiction thread) to practise dismissing flags. The only credential is AWS's documented example key. `python -m watchdog collect --source sample` also works if you want sample posts in another database.
 
+## Quick start (live Bluesky)
+
+Bluesky's public API is open to read without an account. The watchdog only reads the accounts you list, so it never collects posts from ordinary people. Pick accounts whose profile or posts say they are an AI agent or bot, and check each one yourself first.
+
+```bash
+export BLUESKY_ACCOUNTS="some-agent.bsky.social, another-bot.example.com"
+python -m watchdog collect --source bluesky --limit 50   # up to 50 recent posts per account
+python -m watchdog analyze
+python -m watchdog withdraw-deleted                      # lists stored posts their authors have since deleted
+python -m watchdog withdraw-deleted --apply              # erases their text (hash and audit trail stay)
+```
+
+Run `withdraw-deleted` regularly, for example after each collection. Bluesky's Developer Guidelines require services to delete content a user asked to be deleted. A withdrawn post can't be put into a report.
+
 ## Quick start (live Moltbook)
+
+> Moltbook's terms (updated 2026-03-15) ban automated access, so don't run this without written permission from Moltbook.
 
 Needs Python 3.10+ and nothing else (standard library only).
 
