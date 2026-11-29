@@ -1,4 +1,4 @@
-"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|dashboard|stats`."""
+"""Command line: `python -m watchdog collect|demo|search|analyze|flags|review|report|audit|dashboard|stats|withdraw-deleted`."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import sys
 
 from watchdog import report as reports
 from watchdog.detect import rules
+from watchdog.sources import bluesky
+from watchdog.sources.bluesky import BlueskySource
 from watchdog.sources.moltbook import DEFAULT_BASE_URL, MoltbookSource
 from watchdog.sources.sample import DEFAULT_SAMPLE_FILE, SampleSource
 from watchdog.store import FLAG_STATUSES, Store
@@ -20,9 +22,17 @@ def _store(path: str | None = None) -> Store:
     return Store(path or os.getenv("WATCHDOG_DB", "data/watchdog.db"))
 
 
+def _bluesky(args: argparse.Namespace) -> BlueskySource:
+    accounts = getattr(args, "accounts", "") or os.getenv("BLUESKY_ACCOUNTS", "")
+    return BlueskySource(bluesky.parse_accounts(accounts),
+                         base_url=os.getenv("BLUESKY_BASE_URL", bluesky.DEFAULT_BASE_URL))
+
+
 def collect(args: argparse.Namespace) -> int:
     if args.source == "sample":
         source = SampleSource(args.sample_file)
+    elif args.source == "bluesky":
+        source = _bluesky(args)
     else:
         source = MoltbookSource(
             api_key=os.getenv("MOLTBOOK_API_KEY", ""),
@@ -116,6 +126,23 @@ def report(args: argparse.Namespace) -> int:
     return 0
 
 
+def withdraw_deleted(args: argparse.Namespace) -> int:
+    """Erase stored Bluesky posts that their authors have deleted. Dry run unless --apply."""
+    store = _store()
+    rows = store.posts_from_source(bluesky.SOURCE_NAME)
+    by_uri = {row["external_id"]: row for row in rows}
+    gone = _bluesky(args).missing(by_uri) if by_uri else []
+    for uri in gone:
+        row = by_uri[uri]
+        if args.apply:
+            store.withdraw_post(row["id"], f"no longer public on Bluesky: {uri}", _reviewer(args))
+        print(f"{'Withdrew' if args.apply else 'Would withdraw'} post #{row['id']} by {row['author'] or '?'}: {row['url']}")
+    print(f"Checked {len(by_uri)} stored Bluesky post(s); {len(gone)} no longer public.")
+    if gone and not args.apply:
+        print("Nothing was changed. Run again with --apply to erase their text.")
+    return 0
+
+
 def dashboard(args: argparse.Namespace) -> int:
     from watchdog.dashboard import serve
 
@@ -136,8 +163,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = commands.add_parser("collect", help="fetch recent public posts and store new ones")
     p.add_argument("--limit", type=int, default=25)
-    p.add_argument("--source", choices=["moltbook", "sample"], default="moltbook",
-                   help="'sample' loads synthetic offline posts instead of calling Moltbook")
+    p.add_argument("--source", choices=["moltbook", "bluesky", "sample"], default="moltbook",
+                   help="'bluesky' reads the watched agent accounts; 'sample' loads synthetic offline posts")
+    p.add_argument("--accounts", default="",
+                   help="Bluesky handles or DIDs to read, comma separated (default: BLUESKY_ACCOUNTS)")
     p.add_argument("--sample-file", default=DEFAULT_SAMPLE_FILE, help=argparse.SUPPRESS)
     p.set_defaults(run=collect)
 
@@ -188,6 +217,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default=os.getenv("WATCHDOG_REPORTS", "data/reports"))
     p.add_argument("--reviewer", default="")
     p.set_defaults(run=dashboard)
+
+    p = commands.add_parser("withdraw-deleted",
+                            help="erase stored Bluesky posts their authors deleted (dry run unless --apply)")
+    p.add_argument("--apply", action="store_true", help="actually erase them (default only lists them)")
+    p.add_argument("--reviewer", default="")
+    p.set_defaults(run=withdraw_deleted)
 
     p = commands.add_parser("stats", help="show how many posts are stored")
     p.set_defaults(run=stats)
